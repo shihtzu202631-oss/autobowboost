@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "autobowboost",
+  "version": "1.0",
+  "name": "Auto Bow Boost",
+  "environment": "client",
+  "entrypoints": { "client": ["bowboost.BowBoost"] },
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "fabric-api": "*", "java": ">=21" }
+}
