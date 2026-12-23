@@ -39,9 +39,16 @@ public class BowBoost implements ClientModInitializer {
             return;
         }
         if (tick < 0) {
-            if (pressed && client.screen == null && client.player.onGround()
-                    && client.player.isSprinting() && !client.player.isUsingItem()
-                    && client.player.getMainHandItem().is(Items.BOW)) {
+            if (pressed && client.screen == null) {
+                String problem = null;
+                if (!client.player.getMainHandItem().is(Items.BOW)) problem = "hold a bow in your main hand";
+                else if (!client.player.isSprinting()) problem = "start sprinting first";
+                else if (!client.player.onGround()) problem = "be on the ground";
+                else if (client.player.isUsingItem()) problem = "stop drawing the bow first";
+                if (problem != null) {
+                    client.player.displayClientMessage(Component.literal("Bow Boost: " + problem), true);
+                    return;
+                }
                 tick = 0;
                 client.player.displayClientMessage(Component.literal("Bow Boost On"), true);
                 oldPitch = client.player.getXRot();
