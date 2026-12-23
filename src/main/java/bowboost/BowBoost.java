@@ -20,6 +20,9 @@ public class BowBoost implements ClientModInitializer {
     private float oldPitch;
     private boolean enabled = false;
     private boolean useWasDown = false;
+    private static final float[] TRY_ANGLES = {83, 85, 87, 89, 81, 79, 77};
+    private int nextAngle = 0;
+    private int waiting = 0;       // ticks left to see if the arrow hits you
 
     @Override
     public void onInitializeClient() {
@@ -54,6 +57,7 @@ public class BowBoost implements ClientModInitializer {
             client.player.displayClientMessage(
                     Component.literal(enabled ? "Bow Boost On" : "Bow Boost Off"), true);
         }
+        if (waiting > 0) checkHit(client);
         if (tick < 0) {
             boolean useDown = client.options.keyUse.isDown();
             boolean justPressed = useDown && !useWasDown;
@@ -66,6 +70,7 @@ public class BowBoost implements ClientModInitializer {
                 client.options.keyUse.setDown(false);
                 while (client.options.keyUse.consumeClick()) { }
                 tick = 0;
+                waiting = 0;
                 oldPitch = client.player.getXRot();
                 client.player.setXRot(-angle);
                 client.options.keyJump.setDown(true);
@@ -84,7 +89,26 @@ public class BowBoost implements ClientModInitializer {
         }
         if (tick < releaseTick) client.player.setXRot(-angle);
         if (tick == releaseTick) client.options.keyUse.setDown(false); // shoot
-        if (tick >= releaseTick + 2) finish(client);
+        if (tick >= releaseTick + 2) {
+            finish(client);
+            waiting = 60;
+        }
+    }
+
+    private void checkHit(Minecraft client) {
+        if (client.player.hurtTime > 0) {
+            waiting = 0;
+            client.player.displayClientMessage(
+                    Component.literal("Boost hit at angle " + Math.round(angle)), true);
+            return;
+        }
+        // Drawing the bow stops your sprint, so start it again to keep up with the arrow
+        if (client.options.keyUp.isDown()) client.player.setSprinting(true);
+        if (--waiting == 0) {
+            float next = TRY_ANGLES[nextAngle++ % TRY_ANGLES.length];
+            if (next == angle) next = TRY_ANGLES[nextAngle++ % TRY_ANGLES.length];
+            changeAngle(client, next - angle);
+        }
     }
 
     private void changeAngle(Minecraft client, float amount) {
