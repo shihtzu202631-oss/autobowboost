@@ -18,6 +18,8 @@ public class BowBoost implements ClientModInitializer {
     private int releaseTick = 7;   // ticks after the jump (20 ticks = 1 second)
     private int tick = -1;         // -1 means idle
     private float oldPitch;
+    private boolean enabled = false;
+    private boolean useWasDown = false;
 
     @Override
     public void onInitializeClient() {
@@ -36,21 +38,26 @@ public class BowBoost implements ClientModInitializer {
     private void run(Minecraft client, boolean pressed) {
         if (client.player == null) {
             tick = -1;
+            useWasDown = false;
             return;
         }
+        if (pressed && client.screen == null) {
+            enabled = !enabled;
+            client.player.displayClientMessage(
+                    Component.literal(enabled ? "Bow Boost On" : "Bow Boost Off"), true);
+        }
         if (tick < 0) {
-            if (pressed && client.screen == null) {
-                String problem = null;
-                if (!client.player.getMainHandItem().is(Items.BOW)) problem = "hold a bow in your main hand";
-                else if (!client.player.isSprinting()) problem = "start sprinting first";
-                else if (!client.player.onGround()) problem = "be on the ground";
-                else if (client.player.isUsingItem()) problem = "stop drawing the bow first";
-                if (problem != null) {
-                    client.player.displayClientMessage(Component.literal("Bow Boost: " + problem), true);
-                    return;
-                }
+            boolean useDown = client.options.keyUse.isDown();
+            boolean justPressed = useDown && !useWasDown;
+            useWasDown = useDown;
+            if (enabled && justPressed && client.screen == null
+                    && client.player.getMainHandItem().is(Items.BOW)
+                    && client.player.isSprinting() && client.player.onGround()
+                    && !client.player.isUsingItem()) {
+                // Hold the draw back for one tick so the sprint jump happens first
+                client.options.keyUse.setDown(false);
+                while (client.options.keyUse.consumeClick()) { }
                 tick = 0;
-                client.player.displayClientMessage(Component.literal("Bow Boost On"), true);
                 oldPitch = client.player.getXRot();
                 client.player.setXRot(-angle);
                 client.options.keyJump.setDown(true);
@@ -76,6 +83,7 @@ public class BowBoost implements ClientModInitializer {
         client.options.keyJump.setDown(false);
         client.options.keyUse.setDown(false);
         client.player.setXRot(oldPitch);
+        useWasDown = false;
         tick = -1;
     }
 
