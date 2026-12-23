@@ -27,10 +27,18 @@ public class BowBoost implements ClientModInitializer {
         KeyMapping key = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.autobowboost.boost", InputConstants.Type.KEYSYM,
                 InputConstants.KEY_G, KeyMapping.Category.MISC));
+        KeyMapping up = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.autobowboost.angleup", InputConstants.Type.KEYSYM,
+                InputConstants.KEY_UP, KeyMapping.Category.MISC));
+        KeyMapping down = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.autobowboost.angledown", InputConstants.Type.KEYSYM,
+                InputConstants.KEY_DOWN, KeyMapping.Category.MISC));
 
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             boolean pressed = false;
             while (key.consumeClick()) pressed = true;
+            while (up.consumeClick()) changeAngle(client, 1);
+            while (down.consumeClick()) changeAngle(client, -1);
             run(client, pressed);
         });
     }
@@ -77,6 +85,20 @@ public class BowBoost implements ClientModInitializer {
         if (tick < releaseTick) client.player.setXRot(-angle);
         if (tick == releaseTick) client.options.keyUse.setDown(false); // shoot
         if (tick >= releaseTick + 2) finish(client);
+    }
+
+    private void changeAngle(Minecraft client, float amount) {
+        angle = Math.max(0, Math.min(90, angle + amount));
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                    Component.literal("Bow Boost angle: " + Math.round(angle)), true);
+        }
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("autobowboost.properties");
+        try {
+            Files.writeString(file, "angle=" + angle + "\nreleaseTick=" + releaseTick + "\n");
+        } catch (IOException e) {
+            System.err.println("Auto Bow Boost: could not save settings");
+        }
     }
 
     private void finish(Minecraft client) {
