@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 
 public class BowBoost implements ClientModInitializer {
@@ -42,6 +43,7 @@ public class BowBoost implements ClientModInitializer {
                     && client.player.isSprinting() && !client.player.isUsingItem()
                     && client.player.getMainHandItem().is(Items.BOW)) {
                 tick = 0;
+                client.player.displayClientMessage(Component.literal("Bow Boost On"), true);
                 oldPitch = client.player.getXRot();
                 client.player.setXRot(-angle);
                 client.options.keyJump.setDown(true);
